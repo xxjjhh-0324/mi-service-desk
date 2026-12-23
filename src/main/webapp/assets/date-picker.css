@@ -1,0 +1,57 @@
+/* ===== 自定义日历面板：与下拉菜单同款暖白磨砂玻璃 + 橙色选中态 ===== */
+input[type=date].ms-dp-enhanced{appearance:none;-webkit-appearance:none;font-family:var(--font);font-variant-numeric:tabular-nums;cursor:pointer;padding-right:36px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239A9087' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='16' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3 10h18'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 12px center;background-size:16px 16px;
+  transition:border-color .18s var(--ease),box-shadow .18s var(--ease),background-color .18s var(--ease)}
+.pill input[type=date].ms-dp-enhanced{padding:0 36px 0 16px}
+input[type=date].ms-dp-enhanced,.sdp-pop,.sdp-pop *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input[type=date].ms-dp-enhanced::selection,.sdp-pop::selection,.sdp-pop *::selection{background:transparent}
+.sdp-pop{outline:none}
+.field input[type=date].ms-dp-enhanced{border-radius:12px;padding:0 36px 0 12px;background-color:rgba(255,255,255,.78)}
+input[type=date].ms-dp-enhanced::-webkit-calendar-picker-indicator{display:none!important;opacity:0;pointer-events:none}
+input[type=date].ms-dp-enhanced::-webkit-inner-spin-button{display:none}
+input[type=date].ms-dp-enhanced.is-open{border-color:var(--brand)!important;box-shadow:0 0 0 3px rgba(255,105,0,.15),0 8px 18px -12px rgba(255,105,0,.4)}
+.pill.is-open input[type=date]{box-shadow:inset 0 2px 0 rgba(255,255,255,1),inset 0 -2px 0 rgba(255,255,255,.5),0 0 0 1.5px var(--brand),0 8px 18px -12px rgba(255,105,0,.45)}
+
+.sdp-pop{position:fixed;z-index:90;width:308px;max-width:calc(100vw - 16px);padding:12px 12px 8px;
+  border-radius:20px;
+  background:linear-gradient(155deg,rgba(255,255,255,.97) 0%,rgba(255,249,243,.93) 100%);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 1.5px 0 #fff,inset 0 -1px 0 rgba(255,255,255,.55),0 0 0 1px rgba(70,45,20,.09),0 24px 52px -18px rgba(70,45,20,.36),0 4px 12px rgba(70,45,20,.06);
+  transform-origin:top center;animation:sdpPop .2s var(--ease) both}
+.sdp-pop.is-up{transform-origin:bottom center;animation-name:sdpPopUp}
+@keyframes sdpPop{from{opacity:0;transform:translateY(-6px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes sdpPopUp{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+
+.sdp-head{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.sdp-title{flex:1;text-align:center;font-size:14px;font-weight:600;color:var(--ink);letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.sdp-nav{flex:none;display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);cursor:pointer;
+  transition:background-color .16s var(--ease),color .16s var(--ease)}
+.sdp-nav svg{width:16px;height:16px;display:block}
+.sdp-nav:hover{background:rgba(255,105,0,.1);color:var(--brand-600)}
+.sdp-nav:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+
+.sdp-week,.sdp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.sdp-week{margin-bottom:3px}
+.sdp-week span{height:26px;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.2px}
+.sdp-day{height:34px;padding:0;border:0;border-radius:10px;background:transparent;font-family:var(--font);font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);cursor:pointer;
+  transition:background-color .15s var(--ease),color .15s var(--ease),box-shadow .15s var(--ease)}
+.sdp-day.is-other{color:var(--ink-3)}
+.sdp-day.is-cur:not(.is-sel):not(.is-dis){background:rgba(255,105,0,.09);color:var(--ink)}
+.sdp-day.is-today:not(.is-sel){box-shadow:inset 0 0 0 1.5px rgba(255,105,0,.55);color:var(--brand-600);font-weight:600}
+.sdp-day.is-sel{background:linear-gradient(145deg,#FF7A1A,#FF5A00);color:#fff;font-weight:700;
+  box-shadow:0 6px 14px -6px rgba(255,105,0,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.sdp-day:hover:not(.is-dis):not(.is-sel){background:rgba(255,105,0,.12);color:var(--brand-600)}
+.sdp-day:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.sdp-day.is-dis{opacity:.3;cursor:not-allowed}
+
+.sdp-foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid rgba(70,45,20,.08)}
+.sdp-btn{height:30px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-family:var(--font);font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer;
+  transition:background-color .16s var(--ease),color .16s var(--ease)}
+.sdp-btn:hover{background:var(--brand-50);color:var(--brand-600)}
+.sdp-btn:focus-visible{outline:2px solid var(--brand);outline-offset:1px}
+.sdp-btn.is-primary{color:var(--brand-600)}
+.sdp-btn.is-primary:hover{background:rgba(255,105,0,.12)}
+
+html[data-motion="off"] .sdp-pop{animation:none}
+@media (prefers-reduced-motion:reduce){.sdp-pop{animation:none}}

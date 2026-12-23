@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预约服务 · mi-service-desk 样板</title>
+<style>
+/* ===== 1. 设计令牌 ===== */
+:root{
+  /* 灰阶（暖灰） */
+  --gray-50:#FAF9F8; --gray-100:#F4F3F1; --gray-200:#E7E5E3; --gray-300:#D6D3D0;
+  --gray-400:#A8A29E; --gray-500:#7C7671; --gray-600:#57534E; --gray-700:#44403C;
+  --gray-800:#292524; --gray-900:#1C1917;
+  /* 强调色：全站只有一个 */
+  --accent-50:#FFF4EC; --accent-100:#FFE4D1; --accent-500:#FF6900; --accent-600:#E65C00; --accent-700:#C44F00;
+  /* 语义色 */
+  --success:#15803D; --success-bg:#F0FDF4;
+  --warning:#B45309; --warning-bg:#FFFBEB;
+  --danger:#B91C1C; --danger-bg:#FEF2F2;
+  --info:#1D4ED8; --info-bg:#EFF6FF;
+  /* 表面与文字 */
+  --bg:#F6F5F3; --surface:#FFFFFF; --border:#E7E5E3; --border-strong:#D6D3D0;
+  --text:#1C1917; --text-secondary:#57534E; --text-muted:#7C7671;
+  /* 形状与阴影 */
+  --r-sm:4px; --r:6px; --r-lg:8px;
+  --shadow-sm:0 1px 2px rgba(28,25,23,.05); --shadow:0 8px 24px rgba(28,25,23,.10);
+  /* 字号与间距（4 基准） */
+  --fs-12:12px; --fs-13:13px; --fs-14:14px; --fs-16:16px; --fs-20:20px; --fs-24:24px;
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-6:24px; --sp-8:32px;
+}
+[data-theme="dark"]{
+  --gray-50:#1A1817; --gray-100:#232120; --gray-200:#2C2826; --gray-300:#3A3533;
+  --gray-400:#6B6560; --gray-500:#8A837E; --gray-600:#A8A29E; --gray-700:#C7C2BD;
+  --gray-800:#E7E5E3; --gray-900:#F5F5F4;
+  --accent-50:#2A1A10; --accent-100:#3A2214;
+  --success:#4ADE80; --success-bg:#0F2418;
+  --warning:#FBBF24; --warning-bg:#2A1F0B;
+  --danger:#F87171; --danger-bg:#2A1212;
+  --info:#60A5FA; --info-bg:#0F1B2E;
+  --bg:#111010; --surface:#1A1817; --border:#2C2826; --border-strong:#3A3533;
+  --text:#F5F5F4; --text-secondary:#A8A29E; --text-muted:#8A837E;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.4); --shadow:0 8px 24px rgba(0,0,0,.5);
+}
+
+/* ===== 2. 基础 ===== */
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--bg);color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Segoe UI",sans-serif;
+  font-size:var(--fs-14);line-height:1.5;font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:left}
+button:disabled{cursor:not-allowed}
+:focus-visible{outline:2px solid var(--accent-500);outline-offset:2px}
+svg{display:block;flex:none}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+/* ===== 3. 顶部导航（sticky，不用 fixed） ===== */
+.nav{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+.nav-in{max-width:1200px;margin:0 auto;height:56px;padding:0 var(--sp-6);display:flex;align-items:center;gap:var(--sp-6)}
+.brand{display:flex;align-items:center;gap:var(--sp-2);font-size:15px;font-weight:600;letter-spacing:-.01em}
+.brand-mark{width:20px;height:20px;border-radius:5px;background:var(--accent-500);color:#fff;display:grid;place-items:center}
+.nav-links{display:flex;gap:var(--sp-1)}
+.nav-link{padding:6px 10px;border-radius:var(--r);font-size:var(--fs-13);color:var(--text-secondary)}
+a.nav-link:hover{background:var(--gray-100);color:var(--text)}
+.nav-link.is-active{background:var(--gray-100);color:var(--text);font-weight:500}
+.nav-link.is-disabled{color:var(--text-muted);cursor:default}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:var(--sp-2)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--border);border-radius:var(--r);font-size:var(--fs-12);color:var(--text-secondary)}
+.icon-btn{width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r);color:var(--text-secondary)}
+.icon-btn:hover{background:var(--gray-100);color:var(--text)}
+
+/* ===== 4. 页面骨架 ===== */
+.page{max-width:1200px;margin:0 auto;padding:var(--sp-6)}
+.page-head{display:flex;align-items:baseline;gap:var(--sp-3);margin-bottom:var(--sp-4)}
+.page-title{margin:0;font-size:var(--fs-20);font-weight:600;letter-spacing:-.01em}
+.page-sub{font-size:var(--fs-13);color:var(--text-muted)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--sp-6);align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== 5. 步骤卡片 ===== */
+.step{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);margin-bottom:var(--sp-4)}
+.step-head{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
+.step-no{font-size:var(--fs-12);color:var(--text-muted)}
+.step-title{margin:0;font-size:15px;font-weight:600}
+.step-hint{margin-left:auto;font-size:var(--fs-12);color:var(--text-muted)}
+
+/* ===== 6. 选项：门店 ===== */
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
+@media (max-width:720px){.opts{grid-template-columns:minmax(0,1fr)}}
+.opt{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s}
+.opt:hover{border-color:var(--border-strong)}
+.opt[aria-pressed="true"]{border-color:var(--accent-500);background:var(--accent-50);box-shadow:inset 0 0 0 1px var(--accent-500)}
+.opt-title{font-weight:500}
+.opt-sub{font-size:var(--fs-12);color:var(--text-muted)}
+
+/* ===== 7. 选项：服务 ===== */
+.rows{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:10px var(--sp-3);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s}
+.row:hover{border-color:var(--border-strong)}
+.row[aria-pressed="true"]{border-color:var(--accent-500);background:var(--accent-50);box-shadow:inset 0 0 0 1px var(--accent-500)}
+.row-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.row-title{font-weight:500}
+.row-sub{font-size:var(--fs-12);color:var(--text-muted)}
+.row-meta{margin-left:auto;display:flex;align-items:center;gap:6px}
+
+/* ===== 8. 标签 ===== */
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:var(--r-sm);font-size:var(--fs-12);white-space:nowrap}
+.tag-neutral{background:var(--gray-100);color:var(--text-secondary)}
+.tag-success{background:var(--success-bg);color:var(--success)}
+.tag-warning{background:var(--warning-bg);color:var(--warning)}
+.tag-danger{background:var(--danger-bg);color:var(--danger)}
+.tag-info{background:var(--info-bg);color:var(--info)}
+
+/* ===== 9. 日期条 ===== */
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media (max-width:720px){.days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.day{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--sp-2) var(--sp-1);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s}
+.day:hover:not(:disabled){border-color:var(--border-strong)}
+.day[aria-pressed="true"]{border-color:var(--accent-500);background:var(--accent-50);box-shadow:inset 0 0 0 1px var(--accent-500)}
+.day:disabled{background:var(--gray-50);color:var(--text-muted)}
+.day-w{font-size:var(--fs-12);color:var(--text-muted)}
+.day-d{font-weight:600}
+.day-n{font-size:var(--fs-12);color:var(--text-muted)}
+
+/* ===== 10. 时段网格 ===== */
+.slots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+@media (max-width:720px){.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.slot{display:flex;flex-direction:column;align-items:center;gap:2px;padding:var(--sp-2) var(--sp-1);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s,color .15s}
+.slot:hover:not(:disabled):not(.is-selected){border-color:var(--border-strong)}
+.slot-t{font-weight:500}
+.slot-n{font-size:var(--fs-12);color:var(--text-muted)}
+.slot:disabled{background:var(--gray-50);color:var(--text-muted)}
+.slot.is-full .slot-n{color:var(--danger)}
+.slot.is-selected{border-color:var(--accent-500);background:var(--accent-500);color:#fff}
+.slot.is-selected .slot-n{color:rgba(255,255,255,.88)}
+.slot.is-covered{border-color:var(--accent-500);background:var(--accent-50)}
+.slot.is-covered .slot-n{color:var(--accent-600)}
+.legend{display:flex;flex-wrap:wrap;gap:var(--sp-4);margin-top:var(--sp-3);font-size:var(--fs-12);color:var(--text-muted)}
+.legend-item{display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:3px;border:1px solid var(--border-strong)}
+.dot.is-selected{background:var(--accent-500);border-color:var(--accent-500)}
+.dot.is-covered{background:var(--accent-50);border-color:var(--accent-500)}
+.dot.is-off{background:var(--gray-100);border-color:var(--gray-200)}
+.field-error{display:flex;align-items:center;gap:6px;margin-top:var(--sp-3);font-size:var(--fs-13);color:var(--danger)}
+
+/* ===== 11. 摘要卡 ===== */
+.summary{position:sticky;top:76px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4)}
+.sum-title{margin:0 0 var(--sp-3);font-size:15px;font-weight:600}
+.sum-list{display:flex;flex-direction:column;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:0}
+.sum-row{display:flex;gap:var(--sp-3);font-size:var(--fs-13)}
+.sum-k{width:64px;flex:none;color:var(--text-muted)}
+.sum-v{min-width:0;color:var(--text)}
+.sum-v.is-empty{color:var(--text-muted)}
+.sum-note{margin:var(--sp-3) 0 0;font-size:var(--fs-12);color:var(--text-muted)}
+.hint{display:flex;gap:var(--sp-2);padding:var(--sp-2) 10px;border-radius:var(--r);font-size:var(--fs-12);line-height:1.5;margin-bottom:var(--sp-3)}
+.hint-warning{background:var(--warning-bg);color:var(--warning)}
+.done-badge{display:flex;align-items:center;gap:var(--sp-2);font-size:15px;font-weight:600;margin-bottom:var(--sp-3)}
+.done-badge svg{color:var(--success)}
+.done-no{font-size:var(--fs-20);font-weight:600;letter-spacing:-.01em;margin-bottom:var(--sp-1)}
+.done-actions{display:flex;gap:var(--sp-2);margin-top:var(--sp-4)}
+
+/* ===== 12. 按钮 ===== */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border:1px solid transparent;border-radius:var(--r);font-size:var(--fs-14);font-weight:500;transition:background .15s,border-color .15s,opacity .15s}
+.btn-primary{background:var(--accent-500);color:#fff}
+.btn-primary:hover:not(:disabled){background:var(--accent-600)}
+.btn-primary:active:not(:disabled){background:var(--accent-700)}
+.btn-secondary{background:var(--surface);border-color:var(--border-strong);color:var(--text)}
+.btn-secondary:hover:not(:disabled){background:var(--gray-100)}
+.btn-ghost{color:var(--text-secondary)}
+.btn-ghost:hover:not(:disabled){background:var(--gray-100);color:var(--text)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn:disabled{opacity:.45}
+.btn-block{width:100%}
+.btn.is-loading{pointer-events:none;opacity:.85}
+.spin{width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ===== 13. 骨架 / 空态 / 错误态 ===== */
+.sk{background:linear-gradient(90deg,var(--gray-100) 25%,var(--gray-200) 37%,var(--gray-100) 63%);background-size:400% 100%;animation:sk 1.2s ease-in-out infinite;border-radius:var(--r)}
+@keyframes sk{0%{background-position:100% 50%}100%{background-position:0 50%}}
+.sk-slot{height:52px}
+.state{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8) var(--sp-4);text-align:center}
+.state-icon{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--r-lg);background:var(--gray-100);color:var(--text-muted)}
+.state-title{font-weight:500}
+.state-sub{font-size:var(--fs-13);color:var(--text-muted)}
+
+/* ===== 14. Toast ===== */
+.toast{position:fixed;right:var(--sp-6);bottom:var(--sp-6);z-index:50;display:flex;align-items:center;gap:var(--sp-2);padding:10px 14px;background:var(--gray-900);color:var(--surface);border-radius:var(--r);font-size:var(--fs-13);box-shadow:var(--shadow);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .15s,transform .15s}
+.toast.is-on{opacity:1;transform:none}
+
+/* ===== 15. 页脚 ===== */
+.foot{max-width:1200px;margin:0 auto;padding:var(--sp-6);font-size:var(--fs-12);color:var(--text-muted);border-top:1px solid var(--border)}
+
+/* ===== 16. 设计令牌视图 ===== */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--sp-4);margin-bottom:var(--sp-4)}
+.panel-title{margin:0 0 var(--sp-3);font-size:15px;font-weight:600}
+.panel-note{margin:0 0 var(--sp-3);font-size:var(--fs-13);color:var(--text-muted)}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--sp-2)}
+.sw{display:flex;align-items:center;gap:var(--sp-2);padding:6px;border:1px solid var(--border);border-radius:var(--r)}
+.sw-chip{width:28px;height:28px;border-radius:var(--r-sm);border:1px solid var(--border);flex:none}
+.sw-meta{display:flex;flex-direction:column;min-width:0}
+.sw-name{font-size:var(--fs-12);color:var(--text)}
+.sw-use{font-size:var(--fs-12);color:var(--text-muted)}
+.type-row{display:flex;align-items:baseline;gap:var(--sp-4);padding:6px 0;border-bottom:1px solid var(--border)}
+.type-row:last-child{border-bottom:0}
+.type-meta{margin-left:auto;font-size:var(--fs-12);color:var(--text-muted)}
+.space-row{display:flex;align-items:center;gap:var(--sp-3);padding:4px 0}
+.space-bar{height:10px;background:var(--accent-100);border-radius:2px}
+.demo-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding:var(--sp-2) 0}
+.demo-label{width:72px;flex:none;font-size:var(--fs-12);color:var(--text-muted)}
+.input{height:36px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--r);background:var(--surface);color:var(--text);font:inherit;width:220px}
+.input:focus{outline:none;border-color:var(--accent-500);box-shadow:0 0 0 3px var(--accent-100)}
+.input.is-error{border-color:var(--danger)}
+.input:disabled{background:var(--gray-50);color:var(--text-muted)}
+.input.is-focus{border-color:var(--accent-500);box-shadow:0 0 0 3px var(--accent-100)}
+table{width:100%;border-collapse:collapse;font-size:var(--fs-13)}
+th,td{text-align:left;padding:10px var(--sp-3);border-bottom:1px solid var(--border)}
+th{font-weight:500;color:var(--text-muted);font-size:var(--fs-12)}
+tbody tr:hover{background:var(--gray-50)}
+tbody tr.is-selected{background:var(--accent-50)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms !important;transition-duration:.01ms !important}}
+</style>
+</head>
+<body>
+
+<!-- ===== 顶部导航 ===== -->
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand">
+      <span class="brand-mark">
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M8 3v10"/></svg>
+      </span>
+      <span>mi-service-desk</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-link is-active" href="#book">预约</a>
+      <span class="nav-link is-disabled" title="样板未包含此页面">我的预约</span>
+      <span class="nav-link is-disabled" title="样板未包含此页面">进度</span>
+    </nav>
+    <div class="nav-right">
+      <a class="nav-link" href="#tokens">设计令牌</a>
+      <button class="icon-btn" id="theme-btn" type="button" aria-label="切换深浅色">
+        <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 9.6A5.8 5.8 0 0 1 6.4 2.5a5.8 5.8 0 1 0 7.1 7.1z"/></svg>
+      </button>
+      <span class="chip"><span>cust1 · 顾客</span></span>
+    </div>
+  </div>
+</header>
+
+<!-- ===== 视图：预约 ===== -->
+<main class="page" id="view-book">
+  <div class="page-head">
+    <h1 class="page-title">预约服务</h1>
+    <span class="page-sub">演示基准时间 2026-12-14 10:20 · 未来 7 天可约</span>
+  </div>
+
+  <div class="layout">
+    <div>
+      <section class="step">
+        <div class="step-head">
+          <span class="step-no mono">01</span>
+          <h2 class="step-title">选择门店</h2>
+          <span class="step-hint">营业时间 09:00–18:00</span>
+        </div>
+        <div class="opts" id="stores"></div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-no mono">02</span>
+          <h2 class="step-title">选择服务</h2>
+          <span class="step-hint">时长决定占用几个时段</span>
+        </div>
+        <div class="rows" id="services"></div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-no mono">03</span>
+          <h2 class="step-title">选择日期</h2>
+          <span class="step-hint">周日休息</span>
+        </div>
+        <div class="days" id="dates"></div>
+      </section>
+
+      <section class="step">
+        <div class="step-head">
+          <span class="step-no mono">04</span>
+          <h2 class="step-title">选择时段</h2>
+          <span class="step-hint">30 分钟一格 · 每格容量 4</span>
+        </div>
+        <div class="slots" id="slots" role="group" aria-label="可预约时段"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot is-selected"></span><span>已选</span></span>
+          <span class="legend-item"><span class="dot is-covered"></span><span>时长覆盖</span></span>
+          <span class="legend-item"><span class="dot"></span><span>可约</span></span>
+          <span class="legend-item"><span class="dot is-off"></span><span>已满 / 已过时 / 超出营业时间</span></span>
+        </div>
+        <div id="slot-error"></div>
+      </section>
+    </div>
+
+    <aside class="summary" id="summary"></aside>
+  </div>
+</main>
+
+<!-- ===== 视图：设计令牌与组件状态 ===== -->
+<main class="page" id="view-tokens" hidden>
+  <div class="page-head">
+    <h1 class="page-title">设计令牌与组件状态</h1>
+    <span class="page-sub">样板评审用，落地时抽成 static/css/tokens.css</span>
+  </div>
+
+  <section class="panel">
+    <h2 class="panel-title">颜色</h2>
+    <p class="panel-note">一个强调色 + 一套暖灰 + 四个语义色，语义色只用于状态，不做装饰。</p>
+    <div class="swatches">
+      <div class="sw"><span class="sw-chip" style="background:var(--bg)"></span><span class="sw-meta"><span class="sw-name mono">--bg</span><span class="sw-use">页面底色</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--surface)"></span><span class="sw-meta"><span class="sw-name mono">--surface</span><span class="sw-use">卡片表面</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--border)"></span><span class="sw-meta"><span class="sw-name mono">--border</span><span class="sw-use">分隔线</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--text)"></span><span class="sw-meta"><span class="sw-name mono">--text</span><span class="sw-use">正文</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--text-secondary)"></span><span class="sw-meta"><span class="sw-name mono">--text-secondary</span><span class="sw-use">次要文字</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--text-muted)"></span><span class="sw-meta"><span class="sw-name mono">--text-muted</span><span class="sw-use">弱化文字</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--accent-500)"></span><span class="sw-meta"><span class="sw-name mono">--accent-500</span><span class="sw-use">强调 / 主按钮 / 选中</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--accent-50)"></span><span class="sw-meta"><span class="sw-name mono">--accent-50</span><span class="sw-use">选中底色</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--success)"></span><span class="sw-meta"><span class="sw-name mono">--success</span><span class="sw-use">正常 / 成功</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--warning)"></span><span class="sw-meta"><span class="sw-name mono">--warning</span><span class="sw-use">预警 / 缺件</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--danger)"></span><span class="sw-meta"><span class="sw-name mono">--danger</span><span class="sw-use">超时 / 错误</span></span></div>
+      <div class="sw"><span class="sw-chip" style="background:var(--info)"></span><span class="sw-meta"><span class="sw-name mono">--info</span><span class="sw-use">提示</span></span></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">字号</h2>
+    <div class="type-row"><span style="font-size:var(--fs-24);font-weight:600">预约服务</span><span class="type-meta mono">24 / 600 · 页面标题</span></div>
+    <div class="type-row"><span style="font-size:var(--fs-20);font-weight:600">选择时段</span><span class="type-meta mono">20 / 600 · 区块标题</span></div>
+    <div class="type-row"><span style="font-size:var(--fs-16);font-weight:500">屏幕更换</span><span class="type-meta mono">16 / 500 · 卡片标题</span></div>
+    <div class="type-row"><span style="font-size:var(--fs-14)">正文与表格内容，数字用等宽对齐</span><span class="type-meta mono">14 / 400 · 正文</span></div>
+    <div class="type-row"><span style="font-size:var(--fs-13);color:var(--text-secondary)">次要说明文字</span><span class="type-meta mono">13 / 400 · 次要</span></div>
+    <div class="type-row"><span style="font-size:var(--fs-12);color:var(--text-muted)">标签、辅助信息</span><span class="type-meta mono">12 / 400 · 辅助</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">间距与圆角</h2>
+    <div class="space-row"><span class="demo-label mono">4</span><span class="space-bar" style="width:4px"></span></div>
+    <div class="space-row"><span class="demo-label mono">8</span><span class="space-bar" style="width:8px"></span></div>
+    <div class="space-row"><span class="demo-label mono">12</span><span class="space-bar" style="width:12px"></span></div>
+    <div class="space-row"><span class="demo-label mono">16</span><span class="space-bar" style="width:16px"></span></div>
+    <div class="space-row"><span class="demo-label mono">24</span><span class="space-bar" style="width:24px"></span></div>
+    <div class="space-row"><span class="demo-label mono">32</span><span class="space-bar" style="width:32px"></span></div>
+    <div class="demo-row"><span class="demo-label">圆角</span><span class="tag tag-neutral mono">4</span><span class="tag tag-neutral mono">6</span><span class="tag tag-neutral mono">8</span></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">按钮状态</h2>
+    <div class="demo-row"><span class="demo-label">主按钮</span>
+      <button class="btn btn-primary" type="button"><span>确认预约</span></button>
+      <button class="btn btn-primary" type="button" disabled><span>未选择时段</span></button>
+      <button class="btn btn-primary is-loading" type="button"><span class="spin"></span><span>提交中</span></button>
+    </div>
+    <div class="demo-row"><span class="demo-label">次按钮</span>
+      <button class="btn btn-secondary" type="button"><span>改约</span></button>
+      <button class="btn btn-ghost" type="button"><span>取消</span></button>
+      <button class="btn btn-danger" type="button"><span>取消工单</span></button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">标签与 SLA 三档</h2>
+    <p class="panel-note">SLA 不只靠颜色：图标 + 文字同时表达。</p>
+    <div class="demo-row"><span class="demo-label">中性</span>
+      <span class="tag tag-neutral"><span>需备件</span></span>
+      <span class="tag tag-info"><span>已签到</span></span>
+    </div>
+    <div class="demo-row"><span class="demo-label">SLA</span>
+      <span class="tag tag-success"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg><span>正常 · 剩 3 小时</span></span>
+      <span class="tag tag-warning"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5l6 11H2l6-11z"/><path d="M8 6.5v3.2"/><circle cx="8" cy="11.6" r=".7" fill="currentColor"/></svg><span>即将超时 · 剩 18 分钟</span></span>
+      <span class="tag tag-danger"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg><span>已超时 · 超 25 分钟</span></span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">表单状态</h2>
+    <div class="demo-row"><span class="demo-label">默认</span><input class="input" type="text" value="请输入预约号" aria-label="示例输入框"></div>
+    <div class="demo-row"><span class="demo-label">聚焦</span><input class="input is-focus" type="text" value="A20261215-0007" aria-label="聚焦示例"></div>
+    <div class="demo-row"><span class="demo-label">错误</span><input class="input is-error" type="text" value="手机号格式不正确" aria-label="错误示例"></div>
+    <div class="demo-row"><span class="demo-label">禁用</span><input class="input" type="text" value="不可编辑" disabled aria-label="禁用示例"></div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">列表三态</h2>
+    <div class="demo-row"><span class="demo-label">加载中</span>
+      <div style="flex:1;min-width:260px"><div class="sk sk-slot" style="margin-bottom:6px"></div><div class="sk sk-slot" style="margin-bottom:6px"></div><div class="sk sk-slot"></div></div>
+    </div>
+    <div class="demo-row"><span class="demo-label">空态</span>
+      <div class="state" style="flex:1;min-width:260px">
+        <span class="state-icon"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg></span>
+        <span class="state-title">今天还没有预约</span>
+        <span class="state-sub">选一个门店和时段，约满 2 小时前都能取消或改约。</span>
+        <button class="btn btn-secondary" type="button"><span>去预约</span></button>
+      </div>
+    </div>
+    <div class="demo-row"><span class="demo-label">错误态</span>
+      <div class="state" style="flex:1;min-width:260px">
+        <span class="state-icon" style="background:var(--danger-bg);color:var(--danger)"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5l6 11H2l6-11z"/><path d="M8 6.5v3.2"/><circle cx="8" cy="11.6" r=".7" fill="currentColor"/></svg></span>
+        <span class="state-title">时段加载失败</span>
+        <span class="state-sub">服务暂时不可用（错误码 1007），请重试。</span>
+        <button class="btn btn-secondary" type="button"><span>重试</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 class="panel-title">表格</h2>
+    <table>
+      <thead><tr><th><span>预约号</span></th><th><span>门店</span></th><th><span>服务</span></th><th><span>时段</span></th><th><span>状态</span></th></tr></thead>
+      <tbody>
+        <tr><td><span class="mono">A20261215-0007</span></td><td><span>五一广场店</span></td><td><span>屏幕更换</span></td><td><span>12-15 10:00</span></td><td><span class="tag tag-success"><span>已预约</span></span></td></tr>
+        <tr class="is-selected"><td><span class="mono">A20261215-0012</span></td><td><span>岳麓大学城店</span></td><td><span>主板维修</span></td><td><span>12-15 14:30</span></td><td><span class="tag tag-warning"><span>可能缺件</span></span></td></tr>
+        <tr><td><span class="mono">A20261216-0003</span></td><td><span>星沙店</span></td><td><span>软件维护</span></td><td><span>12-16 09:30</span></td><td><span class="tag tag-neutral"><span>已取消</span></span></td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>演示数据：门店、库存、时段均为合成数据，不对应真实门店或系统。</span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ===== 1. 演示数据（全部合成） ===== */
+  const DEMO_NOW = new Date('2026-12-14T10:20:00+08:00');
+  const BASE = new Date(2026, 11, 14);          // 演示"今天"
+  const CAPACITY = 4, OPEN = 9 * 60, CLOSE = 18 * 60, SLOT = 30, CANCEL_LEAD = 120;
+  const WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  const STORES = [
+    { id: 1, name: '五一广场店', address: '芙蓉区五一大道 100 号', dist: '1.2 km' },
+    { id: 2, name: '岳麓大学城店', address: '岳麓区麓山南路 200 号', dist: '4.8 km' },
+    { id: 3, name: '星沙店', address: '长沙县星沙大道 300 号', dist: '9.5 km' }
+  ];
+  const SERVICES = [
+    { id: 1, name: '屏幕更换', duration: 60, sla: 2, part: '屏幕总成' },
+    { id: 2, name: '电池更换', duration: 30, sla: 2, part: '电池' },
+    { id: 3, name: '软件维护', duration: 30, sla: 1, part: null },
+    { id: 4, name: '主板维修', duration: 120, sla: 24, part: '主板' },
+    { id: 5, name: '进水处理', duration: 90, sla: 48, part: '屏幕总成' }
+  ];
+  const PARTS = { '屏幕总成': { qty: 3, reserved: 2 }, '电池': { qty: 12, reserved: 1 }, '主板': { qty: 2, reserved: 2 } };
+
+  const ICON = {
+    check: '<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+    warn: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5l6 11H2l6-11z"/><path d="M8 6.5v3.2"/><circle cx="8" cy="11.6" r=".7" fill="currentColor"/></svg>',
+    clock: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg>',
+    pin: '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14s5-4.2 5-7.6A5 5 0 0 0 3 6.4C3 9.8 8 14 8 14z"/><circle cx="8" cy="6.4" r="1.8"/></svg>'
+  };
+
+  /* ===== 2. 状态 ===== */
+  const state = {
+    storeId: 1, serviceId: 1, dateIndex: 0, slot: null,
+    loadingSlots: false, error: null, submitting: false, submitted: null, seq: 7
+  };
+  const slotCache = {};
+
+  /* ===== 3. 工具 ===== */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+  const pad = n => String(n).padStart(2, '0');
+  const hhmm = m => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  const md = d => (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  const slash = d => pad(d.getMonth() + 1) + '/' + pad(d.getDate());
+  const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+  const at = (d, minutes) => { const x = new Date(d); x.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0); return x; };
+  const hash = n => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+
+  const store = () => STORES.find(s => s.id === state.storeId);
+  const service = () => SERVICES.find(s => s.id === state.serviceId);
+  const currentDate = () => addDays(BASE, state.dateIndex);
+
+  /* ===== 4. 时段与可约判定 ===== */
+  function slotsFor(storeId, dateIndex) {
+    const key = storeId + ':' + dateIndex;
+    if (slotCache[key]) return slotCache[key];
+    const list = [];
+    for (let m = OPEN, i = 0; m < CLOSE; m += SLOT, i++) {
+      const h = hash(storeId * 7919 + dateIndex * 104729 + i * 31 + 7);
+      list.push({ start: m, booked: Math.min(CAPACITY, Math.floor(h * (CAPACITY + 1))) });
+    }
+    slotCache[key] = list;
+    return list;
+  }
+
+  function isPast(date, minutes) {
+    if (date.getTime() !== BASE.getTime()) return false;
+    return minutes <= DEMO_NOW.getHours() * 60 + DEMO_NOW.getMinutes();
+  }
+
+  function coverage(start, duration) {
+    const n = Math.ceil(duration / SLOT);
+    const out = [];
+    for (let k = 0; k < n; k++) out.push(start + k * SLOT);
+    return out;
+  }
+
+  function evaluate(slots, start, duration, date) {
+    const covered = coverage(start, duration);
+    if (covered[covered.length - 1] >= CLOSE) return { ok: false, reason: '超出营业' };
+    for (const m of covered) {
+      if (isPast(date, m)) return { ok: false, reason: '已过时' };
+      const s = slots.find(x => x.start === m);
+      if (!s || s.booked >= CAPACITY) return { ok: false, reason: '已满' };
+    }
+    return { ok: true, covered: covered };
+  }
+
+  function remainingOf(dateIndex) {
+    const date = addDays(BASE, dateIndex);
+    if (date.getDay() === 0) return 0;
+    const slots = slotsFor(state.storeId, dateIndex);
+    return slots.reduce((sum, s) => sum + (isPast(date, s.start) ? 0 : CAPACITY - s.booked), 0);
+  }
+
+  /* ===== 5. 渲染 ===== */
+  function renderStores() {
+    $('#stores').innerHTML = STORES.map(s =>
+      '<button class="opt" type="button" data-store="' + s.id + '" aria-pressed="' + (s.id === state.storeId) + '">' +
+        '<span class="opt-title">' + s.name + '</span>' +
+        '<span class="opt-sub">' + s.address + '</span>' +
+        '<span class="opt-sub">' + s.dist + ' · 09:00–18:00</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function renderServices() {
+    $('#services').innerHTML = SERVICES.map(s =>
+      '<button class="row" type="button" data-service="' + s.id + '" aria-pressed="' + (s.id === state.serviceId) + '">' +
+        '<span class="row-main">' +
+          '<span class="row-title">' + s.name + '</span>' +
+          '<span class="row-sub">预计 ' + s.duration + ' 分钟 · SLA ' + s.sla + ' 小时</span>' +
+        '</span>' +
+        '<span class="row-meta">' +
+          (s.part ? '<span class="tag tag-neutral"><span>需备件</span></span>' : '<span class="tag tag-neutral"><span>无需备件</span></span>') +
+        '</span>' +
+      '</button>'
+    ).join('');
+  }
+
+  function renderDates() {
+    const html = [];
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(BASE, i);
+      const closed = d.getDay() === 0;
+      const label = i === 0 ? '今天' : (i === 1 ? '明天' : WEEK[d.getDay()]);
+      html.push(
+        '<button class="day" type="button" data-date="' + i + '"' + (closed ? ' disabled' : '') +
+          ' aria-pressed="' + (!closed && i === state.dateIndex) + '">' +
+          '<span class="day-w">' + label + '</span>' +
+          '<span class="day-d">' + slash(d) + '</span>' +
+          '<span class="day-n">' + (closed ? '休息' : '余 ' + remainingOf(i)) + '</span>' +
+        '</button>'
+      );
+    }
+    $('#dates').innerHTML = html.join('');
+  }
+
+  function renderSlots() {
+    const box = $('#slots');
+    if (state.loadingSlots) {
+      box.innerHTML = Array.from({ length: 18 }).map(() => '<div class="sk sk-slot"></div>').join('');
+      $('#slot-error').innerHTML = '';
+      return;
+    }
+    const date = currentDate();
+    const slots = slotsFor(state.storeId, state.dateIndex);
+    const dur = service().duration;
+    const covered = state.slot == null ? [] : coverage(state.slot, dur);
+    box.innerHTML = slots.map(s => {
+      const ev = evaluate(slots, s.start, dur, date);
+      const isSelected = state.slot === s.start;
+      const isCovered = !isSelected && covered.indexOf(s.start) > -1;
+      const cls = 'slot' + (isSelected ? ' is-selected' : '') + (isCovered ? ' is-covered' : '') + (ev.reason === '已满' ? ' is-full' : '');
+      const note = isSelected || isCovered ? '已选' : (ev.ok ? '余 ' + (CAPACITY - s.booked) : ev.reason);
+      const end = hhmm(s.start + dur);
+      return '<button class="' + cls + '" type="button" data-slot="' + s.start + '"' + (ev.ok ? '' : ' disabled') +
+        ' aria-pressed="' + isSelected + '" title="' + hhmm(s.start) + '–' + end + ' · 已约 ' + s.booked + ' / 容量 ' + CAPACITY + '">' +
+        '<span class="slot-t">' + hhmm(s.start) + '</span>' +
+        '<span class="slot-n">' + note + '</span>' +
+      '</button>';
+    }).join('');
+
+    $('#slot-error').innerHTML = state.error
+      ? '<div class="field-error">' + ICON.warn + '<span>' + state.error + '</span></div>'
+      : '';
+  }
+
+  function summaryRow(k, v) {
+    const empty = !v;
+    return '<div class="sum-row"><span class="sum-k">' + k + '</span>' +
+      '<span class="sum-v' + (empty ? ' is-empty' : '') + '">' + (empty ? '—' : v) + '</span></div>';
+  }
+
+  function renderSummary() {
+    const s = store(), sv = service(), d = currentDate();
+    const box = $('#summary');
+
+    if (state.submitted) {
+      const b = state.submitted;
+      box.innerHTML =
+        '<div class="done-badge">' + ICON.check + '<span>预约成功</span></div>' +
+        '<div class="done-no mono">' + b.no + '</div>' +
+        '<div class="sum-list">' +
+          summaryRow('门店', b.store) +
+          summaryRow('服务', b.service) +
+          summaryRow('时段', b.date + ' ' + b.range) +
+          summaryRow('取消截止', b.cancelBy) +
+        '</div>' +
+        '<div class="done-actions">' +
+          '<button class="btn btn-secondary" type="button" data-action="again"><span>再约一单</span></button>' +
+        '</div>' +
+        '<p class="sum-note">演示数据，未写入数据库。</p>';
+      return;
+    }
+
+    const range = state.slot == null ? '' : hhmm(state.slot) + ' – ' + hhmm(state.slot + sv.duration);
+    const cancelBy = state.slot == null ? '' : md(at(d, state.slot - CANCEL_LEAD)) + ' ' + hhmm(state.slot - CANCEL_LEAD);
+    const part = sv.part ? PARTS[sv.part] : null;
+    const avail = part ? part.qty - part.reserved : null;
+    const ready = state.slot != null;
+
+    box.innerHTML =
+      '<h2 class="sum-title">预约摘要</h2>' +
+      '<div class="sum-list">' +
+        summaryRow('门店', s.name) +
+        summaryRow('服务', sv.name + ' · ' + sv.duration + ' 分钟') +
+        summaryRow('日期', md(d) + ' ' + WEEK[d.getDay()]) +
+        summaryRow('时段', range) +
+        summaryRow('取消截止', cancelBy) +
+      '</div>' +
+      (part && avail <= 1
+        ? '<div class="hint hint-warning">' + ICON.warn + '<span>' + sv.part + ' 可用 ' + avail + ' 件，可能缺件，到店确认</span></div>'
+        : '') +
+      '<button class="btn btn-primary btn-block' + (state.submitting ? ' is-loading' : '') + '" type="button" data-action="submit"' +
+        (ready && !state.submitting ? '' : ' disabled') + '>' +
+        (state.submitting ? '<span class="spin"></span><span>提交中</span>' : '<span>' + (ready ? '确认预约' : '请先选择时段') + '</span>') +
+      '</button>' +
+      '<p class="sum-note">开始前 2 小时可取消或改约。</p>';
+  }
+
+  function render() {
+    renderStores(); renderServices(); renderDates(); renderSlots(); renderSummary();
+  }
+
+  /* ===== 6. 交互 ===== */
+  let toastTimer = 0;
+  function toast(msg) {
+    const el = $('#toast');
+    el.innerHTML = ICON.check + '<span>' + msg + '</span>';
+    el.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('is-on'), 3200);
+  }
+
+  function selectDate(i) {
+    state.dateIndex = i; state.slot = null; state.error = null; state.loadingSlots = true;
+    renderDates(); renderSlots(); renderSummary();
+    setTimeout(() => { state.loadingSlots = false; renderSlots(); }, 260);
+  }
+
+  function submit() {
+    if (state.slot == null) {
+      state.error = '请选择时段';
+      renderSlots();
+      const first = $$('#slots .slot:not(:disabled)')[0];
+      if (first) first.focus();
+      return;
+    }
+    state.submitting = true; state.error = null;
+    renderSummary();
+    setTimeout(() => {
+      const d = currentDate(), sv = service(), s = store();
+      const slots = slotsFor(state.storeId, state.dateIndex);
+      coverage(state.slot, sv.duration).forEach(m => {
+        const hit = slots.find(x => x.start === m);
+        if (hit) hit.booked = Math.min(CAPACITY, hit.booked + 1);
+      });
+      state.seq += 1;
+      const no = 'A' + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + '-' + String(state.seq).padStart(4, '0');
+      state.submitted = {
+        no: no, store: s.name, service: sv.name,
+        date: md(d), range: hhmm(state.slot) + '–' + hhmm(state.slot + sv.duration),
+        cancelBy: md(at(d, state.slot - CANCEL_LEAD)) + ' ' + hhmm(state.slot - CANCEL_LEAD)
+      };
+      state.submitting = false; state.slot = null;
+      render();
+      toast('预约成功 · ' + no);
+    }, 600);
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-store],[data-service],[data-date],[data-slot],[data-action]');
+    if (!t || t.disabled) return;
+
+    if (t.dataset.store) {
+      state.storeId = Number(t.dataset.store); state.slot = null; state.error = null;
+      render();
+    } else if (t.dataset.service) {
+      state.serviceId = Number(t.dataset.service); state.slot = null; state.error = null;
+      render();
+    } else if (t.dataset.date) {
+      selectDate(Number(t.dataset.date));
+    } else if (t.dataset.slot) {
+      const v = Number(t.dataset.slot);
+      state.slot = state.slot === v ? null : v;
+      state.error = null;
+      renderSlots(); renderSummary();
+    } else if (t.dataset.action === 'submit') {
+      submit();
+    } else if (t.dataset.action === 'again') {
+      state.submitted = null;
+      render();
+    }
+  });
+
+  // 时段网格方向键导航
+  $('#slots').addEventListener('keydown', e => {
+    const map = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -6, ArrowDown: 6 };
+    if (!(e.key in map)) return;
+    const all = $$('#slots .slot');
+    const cur = e.target.closest('.slot');
+    if (!cur) return;
+    let j = all.indexOf(cur) + map[e.key];
+    while (j >= 0 && j < all.length && all[j].disabled) j += map[e.key];
+    if (j >= 0 && j < all.length) { all[j].focus(); e.preventDefault(); }
+  });
+
+  // 深浅色
+  function setTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('msd-theme', t); } catch (err) { /* file:// 下忽略 */ }
+  }
+  $('#theme-btn').addEventListener('click', () => {
+    setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  });
+  try {
+    const saved = localStorage.getItem('msd-theme');
+    if (saved) document.documentElement.setAttribute('data-theme', saved);
+  } catch (err) { /* file:// 下忽略 */ }
+
+  // hash 路由
+  function route() {
+    const view = location.hash === '#tokens' ? 'tokens' : 'book';
+    $('#view-book').hidden = view !== 'book';
+    $('#view-tokens').hidden = view !== 'tokens';
+    $$('.nav-link[href]').forEach(a => a.classList.toggle('is-active', a.getAttribute('href') === '#' + view));
+  }
+  window.addEventListener('hashchange', route);
+
+  render();
+  route();
+})();
+</script>
+</body>
+</html>

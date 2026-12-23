@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · 小米之家服务台</title>
+<link rel="icon" href="favicon.ico" type="image/x-icon">
+<link rel="stylesheet" href="assets/fonts/misans/misans.css">
+<style>
+/* ===== 设计令牌：与看板页保持一致 ===== */
+:root{
+  --bg:#F6F2EC; --bg-2:#FBF8F4; --card:#FFFFFF; --ink:#1D1814; --ink-2:#5F564E; --ink-3:#9A9087; --line:#EDE6DD;
+  --brand:#FF6900; --brand-600:#E85D00; --brand-50:#FFF1E6; --brand-100:#FFE2CC; --danger:#E5484D; --danger-50:#FDEBEC;
+  --sh-1:0 1px 2px rgba(70,45,20,.05), 0 4px 12px rgba(70,45,20,.05);
+  --sh-2:0 2px 4px rgba(70,45,20,.06), 0 14px 30px rgba(70,45,20,.10);
+  --ease:cubic-bezier(.23,1,.32,1);
+  --font:"MiSans",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{display:grid;place-items:center;padding:24px;font-family:var(--font);color:var(--ink);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;
+  background:radial-gradient(1100px 520px at 88% -12%, #FFE7D3 0%, rgba(255,231,211,0) 62%), var(--bg)}
+h1,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+
+/* ===== 背景视频层：与看板同一支液态玻璃视频，静音循环 ===== */
+.bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;pointer-events:none;opacity:.6}
+.bg-veil{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(1100px 520px at 88% -12%,rgba(255,231,211,.7) 0%,rgba(255,231,211,0) 62%),linear-gradient(180deg,rgba(246,242,236,.3),rgba(246,242,236,.6))}
+
+/* ===== 粒子层：暖色光点环绕中心缓慢运行，指针靠近时被推开 ===== */
+#bg-particles{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+
+/* ===== 登录面板：横版双栏，左品牌区 + 右表单区；整块磨砂玻璃 ===== */
+.panel{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);width:100%;max-width:880px;border-radius:16px;overflow:hidden;
+  background:rgba(255,255,255,.5);
+  -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+  border:1px solid rgba(29,24,20,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 24px 60px -32px rgba(70,45,20,.38);
+  animation:rise .55s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* 左栏：品牌 + 互动小人 + 一行小注，暖橙玻璃底 + 高光斜边 */
+.pitch{position:relative;display:flex;flex-direction:column;gap:14px;padding:34px 32px 28px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.66) 0%,rgba(255,241,230,.52) 55%,rgba(255,224,201,.46) 100%)}
+.pitch::before{content:"";position:absolute;right:-80px;bottom:-100px;width:280px;height:280px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,rgba(255,150,80,.34),rgba(255,150,80,0) 70%)}
+.pitch::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(118deg,rgba(255,255,255,.7) 0%,rgba(255,255,255,.12) 30%,rgba(255,255,255,0) 50%)}
+.pitch>*{position:relative;z-index:1;animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms + 80ms)}
+.pitch-cap{margin:0;text-align:center;font-size:12px;letter-spacing:1.2px;color:var(--ink-3)}
+
+/* ===== 左栏互动小人：眼睛和身体一起跟着光标走（倾斜、拉伸都收在舞台矩形内）；尺寸按舞台宽度缩放（--s = 舞台宽 / 420） ===== */
+.crew{flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-height:220px;margin:0 -12px;pointer-events:none}
+.crew-stage{--s:1;position:relative;width:min(100%,400px);aspect-ratio:420/250;overflow:hidden}
+.ground{position:absolute;left:4%;right:4%;bottom:0;height:calc(var(--s)*12px);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(120,70,20,.18),rgba(120,70,20,0))}
+.ch{position:absolute;bottom:0;transform-origin:bottom center;
+  transform:translateX(var(--bx,0px)) skewX(var(--b-sk,0deg)) scale(var(--b-sx,1),var(--b-sy,1));
+  transition:height .7s var(--ease);will-change:transform}
+.c-slab{left:19%;width:27%;height:90%;z-index:1;background:linear-gradient(168deg,#FF9340 0%,#FF6A00 52%,#EE5400 100%);
+  border-radius:12% 12% 0 0 / 6% 6% 0 0;box-shadow:inset 0 calc(var(--s)*3px) calc(var(--s)*6px) calc(var(--s)*-2px) rgba(255,255,255,.5)}
+.c-mid{left:48%;width:19%;height:72%;z-index:2;background:linear-gradient(170deg,#4C423A 0%,#2E2722 100%);
+  border-radius:11% 11% 0 0 / 5% 5% 0 0;box-shadow:inset 0 calc(var(--s)*3px) calc(var(--s)*6px) calc(var(--s)*-2px) rgba(255,255,255,.22)}
+.c-arch{border-radius:50% 50% 0 0 / 100% 100% 0 0}
+.c-arch-a{left:8%;width:40%;height:46%;z-index:3;background:linear-gradient(160deg,#FFC7A4 0%,#FF9C66 100%)}
+.c-arch-b{left:65%;width:25%;height:54%;z-index:4;background:linear-gradient(160deg,#F7D77B 0%,#E9BC50 100%)}
+.face{position:absolute;display:flex;align-items:center;transition:left .7s var(--ease),top .7s var(--ease)}
+.eye{display:flex;align-items:center;justify-content:center;flex:none;border-radius:50%;overflow:hidden;background:#FFFCF6;
+  transition:transform .13s ease;transform-origin:center}
+.pupil{display:block;flex:none;border-radius:50%;background:#33251B;transition:transform .1s ease-out;will-change:transform}
+.face-slab{left:29%;top:15%;gap:calc(var(--s)*9px)}
+.face-slab .eye{width:calc(var(--s)*20px);height:calc(var(--s)*20px)}
+.face-slab .pupil{width:calc(var(--s)*8px);height:calc(var(--s)*8px)}
+.face-mid{left:26%;top:16%;gap:calc(var(--s)*7px)}
+.face-mid .eye{width:calc(var(--s)*17px);height:calc(var(--s)*17px)}
+.face-mid .pupil{width:calc(var(--s)*7px);height:calc(var(--s)*7px)}
+.c-arch .eye{background:transparent;overflow:visible}
+.c-arch .pupil{width:calc(var(--s)*13px);height:calc(var(--s)*13px)}
+.face-a{left:35%;top:46%;gap:calc(var(--s)*24px)}
+.face-b{left:27%;top:27%;gap:calc(var(--s)*22px)}
+.mouth{position:absolute;left:50%;top:46%;width:calc(var(--s)*34px);height:calc(var(--s)*3.5px);margin-left:calc(var(--s)*-17px);border-radius:99px;background:#33251B;
+  transition:transform .35s var(--ease)}
+.ch.is-blinking .eye{transform:scaleY(.12)}
+
+/* 打账号：高个和柱子朝输入框探头，两个小团子也往右欠身（身体的位移/倾斜由脚本按状态给目标值） */
+.crew-stage.is-looking .face-slab{left:44%;top:19%}
+.crew-stage.is-looking .face-mid{left:13%;top:10%}
+
+/* 密码遮着在打：高个伸高身子、斜着往旁边让，柱子跟着偏，黄团子抿起嘴、嘴条被挤到边上；偷瞄那一下高个的脸会往输入框偏 */
+.crew-stage.is-hiding .c-slab{height:97%}
+.crew-stage.is-hiding .face-slab{left:21%;top:15%}
+.crew-stage.is-hiding.is-glance .face-slab{left:36%;top:15%;transition-duration:.18s}
+.crew-stage.is-hiding .mouth{transform:translateX(calc(var(--s)*26px)) scaleX(.55)}
+
+/* 点开密码：大家先齐刷刷别过脸，橙色高个隔一会儿就斜着身子偷瞄一眼 */
+.crew-stage.is-peek .mouth{transform:scaleX(.55)}
+.crew-stage.is-peeking .face-slab{left:46%;top:18%;transition-duration:.32s}
+
+/* 右栏：表单，比左栏更白一档，元素错峰入场 */
+.auth{display:flex;flex-direction:column;padding:34px 32px 28px;background:rgba(255,255,255,.34);box-shadow:inset 1px 0 0 rgba(255,255,255,.6)}
+.auth>*{animation:rise .5s var(--ease) both;animation-delay:calc(var(--i,0)*55ms + 140ms)}
+.auth-head h2{margin:0 0 6px;font-family:var(--font);font-size:24px;font-weight:600;letter-spacing:.5px}
+.auth-head .sub{margin:0 0 20px;color:var(--ink-3);font-size:13px;line-height:1.6}
+
+.brand{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700}
+.logo{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:#fff;font-size:13px;font-weight:800;letter-spacing:-.5px;
+  background:linear-gradient(145deg,#FF7A1A,#FF5A00)}
+.brand small{font-size:12px;font-weight:500;color:var(--ink-3)}
+label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--ink-2)}
+input[type=text],input[type=password]{width:100%;height:44px;margin-bottom:16px;padding:0 14px;border:1px solid rgba(29,24,20,.12);border-radius:8px;
+  background:rgba(255,255,255,.55);box-shadow:inset 0 1px 2px rgba(70,45,20,.06);font:inherit;
+  transition:border-color .18s var(--ease),background-color .18s var(--ease),box-shadow .18s var(--ease)}
+input:focus{outline:none;border-color:var(--brand);background:rgba(255,255,255,.86);box-shadow:0 0 0 4px rgba(255,105,0,.12)}
+input[type=password]::-ms-reveal,input[type=password]::-ms-clear{display:none}
+.pw-wrap{position:relative;margin-bottom:16px}
+.pw-wrap input{margin-bottom:0;padding-right:44px}
+.pw-eye{position:absolute;right:6px;top:0;width:34px;height:44px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--ink-3);
+  transition:color .18s var(--ease),background-color .18s var(--ease)}
+.pw-eye:hover{color:var(--brand-600);background:rgba(255,105,0,.08)}
+.pw-eye:focus-visible{outline:2px solid rgba(255,105,0,.45);outline-offset:1px}
+.pw-eye .slash{opacity:0;transition:opacity .18s var(--ease)}
+.pw-eye.is-on .slash{opacity:1}
+
+/* ===== 透镜按钮：玻璃底 + 暖色折射边 + 跟随光标的高光 ===== */
+.submit,.chip{position:relative;--mx:50%;--my:50%}
+.submit::after,.chip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .22s var(--ease)}
+.submit::after{background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.55),rgba(255,255,255,.16) 38%,rgba(255,255,255,0) 68%)}
+.chip::after{background:radial-gradient(150px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.95) 0%,rgba(255,160,80,.34) 32%,rgba(255,255,255,0) 68%)}
+.submit:hover::after,.chip:hover::after{opacity:1}
+
+.submit{width:100%;height:46px;border:0;border-radius:999px;color:#fff;font-weight:600;
+  background:linear-gradient(145deg,#FF7A1A,#FF5A00);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -2px 0 rgba(255,255,255,.2);
+  transition:transform .18s var(--ease)}
+.submit:hover{transform:translateY(-1px) scale(1.02)}
+.submit:disabled{opacity:.6;cursor:progress;transform:none}
+.msg{min-height:20px;margin-top:14px;font-size:13px;color:var(--danger)}
+.accounts{margin-top:auto;padding-top:16px;border-top:1px solid rgba(237,230,221,.9);font-size:12px;color:var(--ink-3)}
+.accounts b{display:block;margin-bottom:8px;color:var(--ink-2);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:30px;padding:0 12px;border:0;border-radius:999px;font-size:12px;color:var(--ink-2);
+  background:linear-gradient(160deg,rgba(255,255,255,.7),rgba(255,255,255,.36));
+  -webkit-backdrop-filter:blur(16px) saturate(2.2) brightness(1.06);backdrop-filter:blur(16px) saturate(2.2) brightness(1.06);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,1),inset 0 -2px 0 rgba(255,255,255,.5),inset 2px 0 0 rgba(255,255,255,.85),inset -2px 0 0 rgba(255,255,255,.45),
+    inset 0 -16px 26px -18px rgba(255,150,70,.5),0 0 0 1px rgba(255,120,40,.18);
+  transition:transform .18s var(--ease),color .18s var(--ease)}
+.chip:hover{transform:translateY(-1px) scale(1.05);color:var(--brand-600)}
+
+/* ===== 光标跟随透镜环：与看板同款 ===== */
+.cursor-ring{position:fixed;left:0;top:0;z-index:100;width:36px;height:36px;margin:-18px 0 0 -18px;border:1.5px solid rgba(255,255,255,.85);border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(60% 60% at 32% 26%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%);
+  box-shadow:0 6px 16px rgba(70,45,20,.2),inset 0 0 0 1px rgba(70,45,20,.06);
+  -webkit-backdrop-filter:url(#lens) saturate(1.35) brightness(1.04);backdrop-filter:url(#lens) saturate(1.35) brightness(1.04);
+  transition:width .32s var(--ease),height .32s var(--ease),margin .32s var(--ease),opacity .2s var(--ease),border-color .2s var(--ease)}
+.cursor-ring::before{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(70% 70% at 72% 84%,rgba(255,170,100,.3),rgba(255,170,100,0) 70%)}
+.cursor-ring.is-on{opacity:1}
+.cursor-ring.is-hot{width:46px;height:46px;margin:-23px 0 0 -23px;border-color:rgba(255,105,0,.65)}
+@supports not ((backdrop-filter:url(#lens)) or (-webkit-backdrop-filter:url(#lens))){
+  .cursor-ring{-webkit-backdrop-filter:blur(.6px) saturate(1.5) brightness(1.06);backdrop-filter:blur(.6px) saturate(1.5) brightness(1.06)}
+}
+
+/* ===== 窄屏：中等宽度收紧留白，≤640px 折回单栏（只保留品牌行） ===== */
+@media (max-width:820px) and (min-width:641px){
+  .pitch{padding:26px 24px 22px}
+  .auth{padding:26px 24px 22px}
+}
+@media (max-width:640px){
+  body{padding:16px}
+  .panel{grid-template-columns:1fr;max-width:440px}
+  .pitch{padding:22px 24px 0;gap:0}
+  .crew,.pitch-cap{display:none}
+  .auth{padding:16px 24px 24px}
+}
+
+/* ===== 动效关闭（跟随看板的「动效」开关）：全部即时完成 ===== */
+html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
+html[data-motion="off"] .cursor-ring{display:none}
+html[data-motion="off"] .submit::after,html[data-motion="off"] .chip::after{display:none}
+</style>
+</head>
+<body>
+
+<!-- ===== 背景视频：暖色液态玻璃光斑，静音循环 ===== -->
+<video class="bg-video" id="bg-video" src="assets/bg-liquid-glass.mp4?v=loop2" autoplay muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1"></video>
+<div class="bg-veil" aria-hidden="true"></div>
+
+<!-- ===== 粒子层 ===== -->
+<canvas id="bg-particles" aria-hidden="true"></canvas>
+
+<!-- ===== 光标透镜：位移贴图由脚本生成，滤镜区域随圆环尺寸更新 ===== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="lens" filterUnits="userSpaceOnUse" x="0" y="0" width="36" height="36" color-interpolation-filters="sRGB">
+    <feImage id="lens-map" x="0" y="0" width="36" height="36" preserveAspectRatio="none" result="map"/>
+    <feDisplacementMap in="SourceGraphic" in2="map" scale="18" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<main class="panel" id="panel">
+  <aside class="pitch" aria-label="服务台简介">
+    <div class="brand" style="--i:0"><span class="logo">mi</span><span>服务台</span><small>mi-service-desk</small></div>
+    <div class="crew" style="--i:1" aria-hidden="true">
+      <div class="crew-stage" id="crew">
+        <i class="ground"></i>
+        <div class="ch c-slab" data-ch="slab">
+          <div class="face face-slab"><span class="eye"><i class="pupil"></i></span><span class="eye"><i class="pupil"></i></span></div>
+        </div>
+        <div class="ch c-mid" data-ch="mid">
+          <div class="face face-mid"><span class="eye"><i class="pupil"></i></span><span class="eye"><i class="pupil"></i></span></div>
+        </div>
+        <div class="ch c-arch c-arch-a" data-ch="a">
+          <div class="face face-a"><span class="eye"><i class="pupil"></i></span><span class="eye"><i class="pupil"></i></span></div>
+        </div>
+        <div class="ch c-arch c-arch-b" data-ch="b">
+          <div class="face face-b"><span class="eye"><i class="pupil"></i></span><span class="eye"><i class="pupil"></i></span></div>
+          <i class="mouth"></i>
+        </div>
+      </div>
+    </div>
+    <p class="pitch-cap" style="--i:2">小米之家 · 售后服务台</p>
+  </aside>
+
+  <form class="auth" id="form" autocomplete="on">
+    <div class="auth-head" style="--i:0">
+      <h2>登录</h2>
+      <p class="sub">员工登录后进入工单看板；顾客登录后进入「我的进度」与预约。</p>
+    </div>
+
+    <label for="username" style="--i:1">账号</label>
+    <input type="text" id="username" name="username" autocomplete="username" required style="--i:1">
+    <label for="password" style="--i:2">密码</label>
+    <div class="pw-wrap" style="--i:2">
+      <input type="password" id="password" name="password" autocomplete="current-password" required>
+      <button type="button" class="pw-eye" id="pw-eye" aria-label="显示密码" aria-pressed="false" title="显示密码">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12Z"/>
+          <circle cx="12" cy="12" r="2.6"/>
+          <path class="slash" d="M4.2 4.2l15.6 15.6"/>
+        </svg>
+      </button>
+    </div>
+
+    <button type="submit" class="submit" id="submit" style="--i:3">登录</button>
+    <div class="msg" id="msg" role="alert" style="--i:3"></div>
+
+    <div class="accounts" style="--i:4">
+      <b>演示账号（密码都是 demo123）</b>
+      <div class="chips">
+        <button type="button" class="chip" data-user="manager1">店长 manager1</button>
+        <button type="button" class="chip" data-user="front1">前台 front1</button>
+        <button type="button" class="chip" data-user="tech1">技师 tech1</button>
+        <button type="button" class="chip" data-user="admin">管理员 admin</button>
+        <button type="button" class="chip" data-user="cust1">顾客 cust1</button>
+      </div>
+    </div>
+  </form>
+</main>
+
+<script src="assets/api.js"></script>
+<script>
+(function () {
+  'use strict';
+  var form = document.getElementById('form');
+  var msg = document.getElementById('msg');
+  var submit = document.getElementById('submit');
+
+  /* ===== 动效开关：沿用看板页的 localStorage（msd-motion），系统开启"减少动态效果"时也按关闭处理 ===== */
+  function motionOn(){
+    try { if (localStorage.getItem('msd-motion') === 'off') return false; } catch (e) {}
+    return !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  function syncMotion(){
+    if (motionOn()) document.documentElement.removeAttribute('data-motion');
+    else document.documentElement.setAttribute('data-motion', 'off');
+    var v = document.getElementById('bg-video');
+    if (!v) return;
+    if (motionOn()){ var p = v.play(); if (p && p.catch) p.catch(function(){}); } else v.pause();
+  }
+
+  /* ===== 粒子：暖色光点沿椭圆轨道环绕中心缓慢运行，指针靠近时被推开 ===== */
+  var particles = (function(){
+    var canvas = null, ctx = null, W = 0, H = 0, raf = 0, t0 = performance.now();
+    var ptr = {active:false, x:0, y:0, sx:0, sy:0};
+    var N = 64, list = [];
+    var COLORS = ['255,105,0', '255,150,80', '255,196,150'];
+    function measure(){
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function build(){
+      list = [];
+      for (var i = 0; i < N; i++){
+        var n = (9301 * i + 49297) % 233280 / 233280, m = (9301 * (i * 7 + 3) + 49297) % 233280 / 233280;
+        list.push({
+          r: .14 + n * .42, tilt: (m - .5) * 1.1, sq: .55 + m * .4,
+          speed: (m > .5 ? 1 : -1) * (.05 + n * .09), a0: n * Math.PI * 2,
+          size: 1.6 + m * 2.6, seed: n, alpha: .22 + n * .4,
+          color: COLORS[i % 3], ox: 0, oy: 0
+        });
+      }
+    }
+    function draw(t){
+      ctx.clearRect(0, 0, W, H);
+      ptr.sx += (ptr.x - ptr.sx) * .15; ptr.sy += (ptr.y - ptr.sy) * .15;
+      var cx = W / 2, cy = H / 2, base = Math.min(W, H);
+      for (var i = 0; i < list.length; i++){
+        var p = list[i], a = p.a0 + p.speed * t, c = Math.cos(p.tilt), s = Math.sin(p.tilt);
+        var x = Math.cos(a) * p.r * base, y = Math.sin(a) * p.r * base * p.sq;
+        var px = cx + x * c - y * s, py = cy + x * s + y * c;
+        var tx = 0, ty = 0;
+        if (ptr.active){
+          var dx = px - ptr.sx, dy = py - ptr.sy, d = Math.sqrt(dx * dx + dy * dy);
+          if (d < 90 && d > .1){ var k = (1 - d / 90) * 34; tx = dx / d * k; ty = dy / d * k; }
+        }
+        p.ox += (tx - p.ox) * .2; p.oy += (ty - p.oy) * .2;
+        ctx.globalAlpha = p.alpha * (.6 + .4 * Math.sin(t * 1.2 + p.seed * 6.283));
+        ctx.fillStyle = 'rgb(' + p.color + ')';
+        ctx.beginPath(); ctx.arc(px + p.ox, py + p.oy, p.size, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    function frame(now){
+      raf = 0;
+      draw((now - t0) / 1000);
+      if (motionOn()) raf = requestAnimationFrame(frame);
+    }
+    function start(){
+      if (raf){ cancelAnimationFrame(raf); raf = 0; }
+      if (motionOn()) raf = requestAnimationFrame(frame); else draw(0);
+    }
+    function init(){
+      canvas = document.getElementById('bg-particles');
+      ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      measure(); build(); start();
+      window.addEventListener('resize', function(){ measure(); if (!motionOn()) draw(0); });
+      document.addEventListener('pointermove', function(e){ ptr.active = true; ptr.x = e.clientX; ptr.y = e.clientY; }, {passive:true});
+      document.addEventListener('pointerleave', function(){ ptr.active = false; });
+    }
+    return {init: init, start: start};
+  })();
+
+  /* ===== 光标透镜：跟随光标，圆内按位移贴图放大折射 ===== */
+  var cursorRing = (function(){
+    var el = null, x = 0, y = 0, tx = 0, ty = 0, raf = 0, on = false, hot = false;
+    function loop(){
+      x += (tx - x) * .28; y += (ty - y) * .28;
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      if (Math.abs(tx - x) > .2 || Math.abs(ty - y) > .2) raf = requestAnimationFrame(loop); else raf = 0;
+    }
+    function move(e){
+      tx = e.clientX; ty = e.clientY;
+      if (!on){ on = true; x = tx; y = ty; el.classList.add('is-on'); }
+      if (!raf) raf = requestAnimationFrame(loop);
+      var h = !!(e.target && e.target.closest && e.target.closest('button,a,input,label'));
+      if (h !== hot){ hot = h; el.classList.toggle('is-hot', hot); }
+    }
+    function leave(){ on = false; el.classList.remove('is-on'); }
+    /* 位移贴图：R/G 通道编码"向圆心收拢"的偏移量，中心不动、越靠边放大越多 */
+    function buildLens(){
+      var fe = document.getElementById('lens-map');
+      if (!fe) return;
+      var S = 96, c = document.createElement('canvas'), o = c.getContext('2d');
+      if (!o) return;
+      var img = o.createImageData(S, S), d = img.data, R0 = 20, SC = 18, K = .46;
+      for (var y = 0; y < S; y++) for (var x = 0; x < S; x++){
+        var u = (x + .5) / S * 2 - 1, v = (y + .5) / S * 2 - 1, r = Math.min(1, Math.sqrt(u * u + v * v));
+        var f = K * r * r, i = (y * S + x) * 4;
+        d[i] = Math.max(0, Math.min(255, Math.round(128 - f * u * R0 / SC * 127)));
+        d[i + 1] = Math.max(0, Math.min(255, Math.round(128 - f * v * R0 / SC * 127)));
+        d[i + 2] = 128; d[i + 3] = 255;
+      }
+      o.putImageData(img, 0, 0);
+      fe.setAttribute('href', c.toDataURL('image/png'));
+    }
+    /* 滤镜区域跟着圆环尺寸走（36 → 46），贴图始终铺满整个圆 */
+    function fitLens(){
+      var f = document.getElementById('lens'), fe = document.getElementById('lens-map'), s = el.offsetWidth;
+      if (!f || !fe || !s) return;
+      f.setAttribute('width', s); f.setAttribute('height', s);
+      fe.setAttribute('width', s); fe.setAttribute('height', s);
+    }
+    function init(){
+      if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+      el = document.createElement('div');
+      el.className = 'cursor-ring'; el.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(el);
+      buildLens(); fitLens();
+      if ('ResizeObserver' in window) new ResizeObserver(fitLens).observe(el);
+      document.addEventListener('mousemove', move, {passive:true});
+      document.addEventListener('mouseleave', leave);
+    }
+    return {init: init};
+  })();
+
+  /* ===== 透镜按钮：把光标位置写进 CSS 变量，驱动按钮内的放大高光 ===== */
+  var lensButtons = (function(){
+    var SEL = '.submit,.chip', last = null, px = 0, py = 0, raf = 0;
+    function paint(){
+      raf = 0;
+      if (!last) return;
+      var r = last.getBoundingClientRect();
+      last.style.setProperty('--mx', (px - r.left).toFixed(1) + 'px');
+      last.style.setProperty('--my', (py - r.top).toFixed(1) + 'px');
+    }
+    function move(e){
+      var el = e.target && e.target.closest ? e.target.closest(SEL) : null;
+      last = el;
+      if (!el) return;
+      px = e.clientX; py = e.clientY;
+      if (!raf) raf = requestAnimationFrame(paint);
+    }
+    function init(){ document.addEventListener('pointermove', move, {passive:true}); }
+    return {init: init};
+  })();
+
+  /* ===== 左栏互动小人：眼睛和身体一起跟着光标走；打账号 / 输密码时会偷瞄输入框又心虚地别过脸；点开密码时橙色高个偷看 ===== */
+  var crew = (function(){
+    var stage = document.getElementById('crew');
+    if (!stage) return { init: function(){}, sync: function(){} };
+    var username = document.getElementById('username');
+    var password = document.getElementById('password');
+    var chars = [].slice.call(stage.querySelectorAll('.ch')).map(function(el, i){
+      return {
+        el: el, key: el.getAttribute('data-ch'), face: el.querySelector('.face'), phase: i * 1.9, last: '',
+        eyes: [].slice.call(el.querySelectorAll('.eye')).map(function(eye){
+          return { eye: eye, pupil: eye.querySelector('.pupil'), last: '' };
+        }),
+        cur: { x: 0, sk: 0, sx: 1, sy: 1, fx: 0, fy: 0 }
+      };
+    });
+    var mx = null, my = null, raf = 0, t0 = performance.now(), mode = 'idle', glance = false;
+    var looking = false, lookTimer = 0, cycleTimer = 0, peekTimer = 0;
+    /* 各状态下身体的偏移量（设计像素，随 --s 缩放）和倾斜角（度） */
+    var BODY = {
+      look:    { slab: { x: 5, sk: -4 }, mid: { x: 8, sk: 8 } },
+      hide:    { slab: { x: 32, sk: -14 }, mid: { x: 6, sk: -7 }, a: { x: -6, sk: -5 }, b: { x: -2, sk: -2 } },
+      peek:    { mid: { sk: -5 } },
+      peeking: { slab: { x: 12, sk: -9 }, mid: { sk: -6 } }
+    };
+    /* 眼神方向（单位向量 × 瞳孔最大位移）：IN 看向右上的输入框，PAIR 互相看 / 低头装没事，AWAY 别过脸 */
+    var IN   = { slab: [.95, -.35], mid: [.9, -.45], a: [.85, -.55], b: [.8, -.55] };
+    var PAIR = { slab: [.85, .5], mid: [-.9, -.65], a: [-.55, .55], b: [-.5, .5] };
+    var AWAY = { slab: [-.9, -.65], mid: [-.85, -.7], a: [-.8, -.6], b: [-.75, -.5] };
+    var PEEK = [.95, -.3];
+    function fit(){ var w = stage.clientWidth; if (w) stage.style.setProperty('--s', (w / 420).toFixed(4)); }
+    function eyeFor(key){
+      if (mode === 'peeking') return key === 'slab' ? PEEK : AWAY[key];
+      if (mode === 'peek') return AWAY[key];
+      if (mode === 'hide' || mode === 'look') return glance ? IN[key] : (mode === 'hide' ? AWAY[key] : PAIR[key]);
+      return null;
+    }
+    function frame(now){
+      raf = 0;
+      if (!motionOn()) return;
+      var t = (now - t0) / 1000, s = stage.clientWidth / 420 || 1, sr = stage.getBoundingClientRect(), H = stage.clientHeight;
+      var body = BODY[mode] || {};
+      for (var i = 0; i < chars.length; i++){
+        var it = chars[i], st = body[it.key] || {}, cur = it.cur;
+        /* 用布局位置算角色中心（不受 transform 影响），光标相对它的方位决定身体往哪边倾、往哪边伸 */
+        var cx = sr.left + it.el.offsetLeft + it.el.offsetWidth / 2;
+        var cy = sr.top + it.el.offsetTop + it.el.offsetHeight / 2;
+        var nx = 0, ny = 0;
+        if (mx !== null){
+          nx = Math.max(-1, Math.min(1, (mx - cx) / (230 * s + 60)));
+          ny = Math.max(-1, Math.min(1, (my - cy) / (210 * s + 60)));
+        }
+        var sway = Math.sin(t * 1.05 + it.phase), breath = Math.sin(t * 1.5 + it.phase * 1.3);
+        var tx = (st.x || 0) * s + nx * 13 * s;
+        var tsk = (st.sk || 0) - nx * 7 + sway * 1.2;
+        var tsy = 1 + (ny < 0 ? -ny * .08 : -ny * .035) + breath * .012;
+        var tsx = 1 + Math.abs(nx) * .035 + sway * .006;
+        /* 上限：拉伸后顶边不超过舞台矩形（底部锚定在舞台内），舞台另有 overflow:hidden 兜底 */
+        var maxSy = it.el.offsetHeight > 0 ? (H - 1) / it.el.offsetHeight : 1.1;
+        if (tsy > maxSy) tsy = maxSy;
+        if (tsy < .9) tsy = .9;
+        var tfx = nx * 4 * s, tfy = ny * 3 * s, k = .14;
+        cur.x += (tx - cur.x) * k; cur.sk += (tsk - cur.sk) * k; cur.sx += (tsx - cur.sx) * k;
+        cur.sy += (tsy - cur.sy) * k; cur.fx += (tfx - cur.fx) * k; cur.fy += (tfy - cur.fy) * k;
+        var sig = cur.x.toFixed(2) + '|' + cur.sk.toFixed(2) + '|' + cur.sx.toFixed(4) + '|' + cur.sy.toFixed(4) + '|' + cur.fx.toFixed(2) + '|' + cur.fy.toFixed(2);
+        if (sig !== it.last){
+          it.last = sig;
+          it.el.style.setProperty('--bx', cur.x.toFixed(2) + 'px');
+          it.el.style.setProperty('--b-sk', cur.sk.toFixed(2) + 'deg');
+          it.el.style.setProperty('--b-sx', cur.sx.toFixed(4));
+          it.el.style.setProperty('--b-sy', cur.sy.toFixed(4));
+          it.face.style.transform = 'translate(' + cur.fx.toFixed(2) + 'px,' + cur.fy.toFixed(2) + 'px)';
+        }
+        /* 瞳孔：有强制方向用强制方向，否则盯住光标 */
+        var f = eyeFor(it.key);
+        for (var j = 0; j < it.eyes.length; j++){
+          var e = it.eyes[j], er = e.eye.getBoundingClientRect();
+          var max = er.width * (it.key === 'slab' || it.key === 'mid' ? .3 : .42), px = 0, py = 0;
+          if (f){ px = f[0] * max; py = f[1] * max; }
+          else if (mx !== null){
+            var dx = mx - (er.left + er.width / 2), dy = my - (er.top + er.height / 2);
+            var dist = Math.min(Math.sqrt(dx * dx + dy * dy), max), ang = Math.atan2(dy, dx);
+            px = Math.cos(ang) * dist; py = Math.sin(ang) * dist;
+          }
+          var pt = 'translate(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px)';
+          if (pt !== e.last){ e.last = pt; e.pupil.style.transform = pt; }
+        }
+      }
+      raf = requestAnimationFrame(frame);
+    }
+    function render(){
+      stage.classList.toggle('is-looking', mode === 'look');
+      stage.classList.toggle('is-hiding', mode === 'hide');
+      stage.classList.toggle('is-peek', mode === 'peek' || mode === 'peeking');
+      stage.classList.toggle('is-peeking', mode === 'peeking');
+      stage.classList.toggle('is-glance', glance);
+    }
+    function clearTimers(){ clearTimeout(cycleTimer); clearTimeout(peekTimer); cycleTimer = 0; peekTimer = 0; }
+    /* 打账号 / 输密码时的小眼神：别过脸一会儿，忍不住瞟一眼输入框，再心虚地收回来 */
+    function cycleGlance(){
+      clearTimeout(cycleTimer);
+      cycleTimer = 0;
+      if (!motionOn() || (mode !== 'look' && mode !== 'hide')){ glance = false; render(); return; }
+      var awayMs = mode === 'look' ? 380 + Math.random() * 420 : 1300 + Math.random() * 1500;
+      cycleTimer = setTimeout(function(){
+        if (mode !== 'look' && mode !== 'hide') return;
+        glance = true; render();
+        cycleTimer = setTimeout(function(){
+          glance = false; render();
+          cycleGlance();
+        }, mode === 'look' ? 460 : 650);
+      }, awayMs);
+    }
+    function queuePeek(){
+      clearTimeout(peekTimer);
+      peekTimer = setTimeout(function(){
+        if (mode !== 'peek' || !motionOn()) return;
+        mode = 'peeking'; render();
+        peekTimer = setTimeout(function(){
+          if (mode !== 'peeking') return;
+          mode = 'peek'; render(); queuePeek();
+        }, 950);
+      }, 1900 + Math.random() * 2400);
+    }
+    function sync(){
+      var has = password.value.length > 0, vis = password.type === 'text', next;
+      if (has && vis) next = 'peek';
+      else if (has) next = 'hide';
+      else if (looking) next = 'look';
+      else next = 'idle';
+      if (next === 'peek' || next === 'peeking'){
+        if (mode === 'peek' || mode === 'peeking') return;
+        clearTimers(); glance = false; mode = 'peek'; render();
+        if (motionOn()) queuePeek();
+        return;
+      }
+      if (next === mode){
+        if ((next === 'look' || next === 'hide') && !cycleTimer) cycleGlance();
+        return;
+      }
+      clearTimers(); glance = false; mode = next; render();
+      if (next === 'look' || next === 'hide') cycleGlance();
+    }
+    function startBlink(){
+      chars.forEach(function(it){
+        (function loop(){
+          setTimeout(function(){
+            if (motionOn()){
+              it.el.classList.add('is-blinking');
+              setTimeout(function(){ it.el.classList.remove('is-blinking'); loop(); }, 140);
+            } else loop();
+          }, 2800 + Math.random() * 3600);
+        })();
+      });
+    }
+    function init(){
+      fit();
+      if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage); else window.addEventListener('resize', fit);
+      document.addEventListener('pointermove', function(e){ mx = e.clientX; my = e.clientY; }, {passive: true});
+      username.addEventListener('input', function(){
+        looking = true; clearTimeout(lookTimer);
+        lookTimer = setTimeout(function(){ looking = false; sync(); }, 800);
+        sync();
+      });
+      password.addEventListener('input', sync);
+      window.addEventListener('load', sync);
+      startBlink(); sync();
+      if (motionOn()) raf = requestAnimationFrame(frame);
+    }
+    return { init: init, sync: sync };
+  })();
+
+  /* ===== 密码显隐：点小眼睛切换明文，同时通知小人进入「偷看」状态 ===== */
+  var pwEye = document.getElementById('pw-eye');
+  var pwInput = document.getElementById('password');
+  pwEye.addEventListener('click', function(){
+    var show = pwInput.type === 'password';
+    pwInput.type = show ? 'text' : 'password';
+    pwEye.classList.toggle('is-on', show);
+    pwEye.setAttribute('aria-pressed', show ? 'true' : 'false');
+    var label = show ? '隐藏密码' : '显示密码';
+    pwEye.setAttribute('aria-label', label); pwEye.title = label;
+    crew.sync();
+  });
+
+  syncMotion();
+  particles.init();
+  cursorRing.init();
+  lensButtons.init();
+  crew.init();
+
+  /* 顾客进顾客端页面，员工进看板 */
+  function homeOf(data){
+    return data && data.user && data.user.role === 'CUSTOMER' ? 'my.html' : 'board.html';
+  }
+
+  // 已登录直接进对应页面
+  api.me().then(function (data) { location.replace(homeOf(data)); }, function () {});
+
+  document.addEventListener('click', function (e) {
+    var chip = e.target.closest ? e.target.closest('.chip') : null;
+    if (!chip) return;
+    document.getElementById('username').value = chip.getAttribute('data-user');
+    document.getElementById('password').value = 'demo123';
+    msg.textContent = '';
+    crew.sync();
+  });
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    msg.textContent = '';
+    submit.disabled = true;
+    api.login(document.getElementById('username').value.trim(), document.getElementById('password').value)
+      .then(function (data) { location.href = homeOf(data); })
+      .catch(function (err) { msg.textContent = err.message; submit.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>
